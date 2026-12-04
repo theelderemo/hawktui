@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "1.4.2"
+__version__ = "1.4.3"
 
 import json
 import os
@@ -357,6 +357,27 @@ def _subprocess_env() -> dict:
             parts.insert(0, extra)
     env["PATH"] = os.pathsep.join(parts)
     return env
+
+
+def _decode_output(raw: bytes) -> str:
+    """Decode yt-dlp output without ever raising.
+
+    It is UTF-8 on Linux/macOS, but on Windows a yt-dlp writing to a pipe uses
+    the ANSI code page (cp1252 etc.) unless its Python runs in UTF-8 mode, so
+    both turn up there. Try UTF-8 first, fall back to the ANSI code page.
+    """
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("mbcs" if os.name == "nt" else "utf-8", errors="replace")
+
+
+def _run_captured(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
+    """subprocess.run capturing stdout/stderr as text via _decode_output."""
+    res = subprocess.run(cmd, capture_output=True, **kwargs)
+    res.stdout = _decode_output(res.stdout or b"")
+    res.stderr = _decode_output(res.stderr or b"")
+    return res
 
 
 def _resolve_ytdlp(cfg: dict) -> tuple[str, int]:
@@ -801,8 +822,8 @@ class hawktui(App):
     @work(thread=True, group="env-check")
     def _probe_ytdlp(self, path: str) -> None:
         try:
-            res = subprocess.run([path, "--version"], capture_output=True,
-                                 text=True, timeout=15, env=_subprocess_env())
+            res = _run_captured([path, "--version"], timeout=15,
+                                env=_subprocess_env())
         except Exception as exc:
             self.call_from_thread(
                 self._write_log, f"WARNING: could not run {path}: {exc}")
@@ -913,8 +934,8 @@ class hawktui(App):
             "checking for yt-dlp updates...",
         ))
         try:
-            res = subprocess.run([str(YTDLP_MANAGED), "-U"], capture_output=True,
-                                 text=True, timeout=120, env=_subprocess_env())
+            res = _run_captured([str(YTDLP_MANAGED), "-U"], timeout=120,
+                                env=_subprocess_env())
         except Exception as exc:
             self.call_from_thread(self._write_log, self._voice(
                 f"talon sharpening failed: {exc}",
@@ -1104,7 +1125,7 @@ class hawktui(App):
             try:
                 proc = subprocess.Popen(
                     cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, bufsize=1, env=_subprocess_env(),
+                    env=_subprocess_env(),
                     start_new_session=(os.name != "nt"),
                     creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP
                                    if os.name == "nt" else 0),
@@ -1115,8 +1136,9 @@ class hawktui(App):
                 return
             self.procs[dl.id] = proc
             assert proc.stdout is not None
-            for line in proc.stdout:
-                line = line.rstrip("\n")
+            # Read bytes and decode per line: a bad byte must not kill the download.
+            for raw in proc.stdout:
+                line = _decode_output(raw).rstrip("\r\n")
                 if line.startswith(PROG):
                     p = line.split("\t")
                     if len(p) >= 4:
@@ -1353,8 +1375,7 @@ class hawktui(App):
         cmd += ["--", url]
         self.call_from_thread(self._write_log, "$ " + " ".join(cmd))
         try:
-            res = subprocess.run(cmd, capture_output=True, text=True,
-                                 env=_subprocess_env())
+            res = _run_captured(cmd, env=_subprocess_env())
         except FileNotFoundError:
             self.call_from_thread(self._write_log, "ERROR: yt-dlp not found.")
             return
