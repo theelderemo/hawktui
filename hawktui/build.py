@@ -35,15 +35,15 @@ def main() -> None:
         run([sys.executable, "-m", "venv", str(venv_dir)])
 
         if os.name == "nt":
-            pip = venv_dir / "Scripts" / "pip.exe"
             python = venv_dir / "Scripts" / "python.exe"
         else:
-            pip = venv_dir / "bin" / "pip"
             python = venv_dir / "bin" / "python"
 
+        pip = [str(python), "-m", "pip"]
+
         print("\nInstalling latest versions of everything (no pinning)...")
-        run([str(pip), "install", "--upgrade", "pip", "wheel"])
-        run([str(pip), "install", "--upgrade", "pyinstaller", "textual", "pyperclip"])
+        run([*pip, "install", "--upgrade", "pip", "wheel"])
+        run([*pip, "install", "--upgrade", "pyinstaller", "textual", "pyperclip"])
 
         print("\nBuilding standalone binary with PyInstaller...")
         pyinstaller_cmd = [
@@ -80,7 +80,12 @@ def main() -> None:
     print(f"\nYou can now run it from anywhere with:\n    {APP_NAME}")
 
     path_env = os.environ.get("PATH", "")
-    if str(TARGET_BIN_DIR) not in path_env:
+    if os.name == "nt":
+        if str(TARGET_BIN_DIR).lower() not in path_env.lower():
+            print(f"\n{TARGET_BIN_DIR} is not in your PATH yet.")
+            print("Add it under Settings → System → About → Advanced system settings")
+            print("→ Environment Variables → Path (user), then open a new terminal.")
+    elif str(TARGET_BIN_DIR) not in path_env:
         print("\n~/.local/bin is not in your PATH yet.")
         print("Add this line to your ~/.bashrc, ~/.zshrc, or ~/.profile:")
         print('    export PATH="$HOME/.local/bin:$PATH"')

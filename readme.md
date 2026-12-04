@@ -82,6 +82,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
+On Windows (PowerShell) that's:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
 ```bash
 # Install dependencies
 pip install textual pyperclip
@@ -107,11 +114,14 @@ KDE Plasma users get a pass: HawkTUI reads the clipboard straight from Klipper o
 If you don't want to keep a Python environment around just to get your fix, `build.py` will package the whole thing into a single executable with PyInstaller and slip it into `~/.local/bin` so you can call `hawktui` from anywhere.
 
 ```bash
+# from the repo root, step into the inner hawktui/ folder 
 cd hawktui
-python3 hawktui/build.py
+python3 build.py
 ```
 
 It spins up its own throwaway virtual environment, grabs the latest of everything (no pinning, it likes it fresh), builds the binary, and drops it in place. If `~/.local/bin` isn't on your `PATH` yet, it'll tell you exactly what to add.
+
+Works on Windows too: run `python build.py` from that same folder and you get `hawktui.exe` in `%USERPROFILE%\.local\bin`.
 
 ### Don't want to build it yourself?
 
@@ -138,8 +148,9 @@ Windows SmartScreen will scream and cry that this binary is 'unrecognized.' Smot
 There's no prebuilt macOS binary, build your own from source, it only takes a minute. Clone the repo (see [Installation](#installation) above), then run:
 
 ```bash
+# from the repo root, step into the inner hawktui/ folder
 cd hawktui
-python3 hawktui/build.py
+python3 build.py
 ```
 
 This spins up a throwaway virtual environment, builds a standalone `hawktui` with PyInstaller, and drops it into `~/.local/bin` so you can call `hawktui` from anywhere. If `~/.local/bin` isn't on your `PATH`, the script tells you exactly what to add.  

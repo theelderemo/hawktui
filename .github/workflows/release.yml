@@ -89,8 +89,9 @@ jobs:
             (`chmod +x hawktui-*` on Linux), and run it.
 
             > **macOS users:** there's no prebuilt binary, build from source instead.
-            > It takes about a minute: `git clone` the repo and run `python3 hawktui/build.py`,
-            > which packages a standalone `hawktui` into `~/.local/bin`. See the README for details.
+            > It takes about a minute: `git clone` the repo, `cd hawktui/hawktui`, and run
+            > `python3 build.py`, which packages a standalone `hawktui` into `~/.local/bin`.
+            > See the README for details.
 
             > **These binaries do NOT bundle yt-dlp or ffmpeg.**
             > On first run HawkTUI offers to download the official yt-dlp standalone
